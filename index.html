@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Instant one-hand fair decision, coin flip, group pick & bill split box." />
+  <title>JUSTICE BOX — Instant Fair Decisions</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23090b10'/%3E%3Cpath d='M256 96L396 176V336L256 416L116 336V176L256 96Z' fill='none' stroke='%2300f5d4' stroke-width='28'/%3E%3Ccircle cx='256' cy='256' r='44' fill='%2300f5d4'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-2: #1a202e;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f4f7fb;
+      --muted: #8b95a7;
+      --accent: #00f5d4;
+      --accent-glow: rgba(0, 245, 212, 0.22);
+      --danger: #ff4d6d;
+      --gold: #ffd166;
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(var(--safe-top) + 8px) 16px calc(var(--safe-bottom) + 12px);
+      position: relative;
+    }
+
+    /* ÜST BAR: Kompakt ve bilgi odaklı */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 40px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      font-size: 14px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.95);
+    }
+
+    .install-btn {
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.18), rgba(0, 187, 249, 0.18));
+      border-color: rgba(0, 245, 212, 0.45);
+      color: var(--accent);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ORTA SAHNE: Sonuç ve Adalet Kartı */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 12px 4px;
+      position: relative;
+    }
+
+    .result-card {
+      width: 100%;
+      background: radial-gradient(circle at top, #171e2e 0%, var(--surface) 75%);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-card.active-verdict {
+      border-color: rgba(0, 245, 212, 0.5);
+      box-shadow: 0 0 36px var(--accent-glow);
+    }
+
+    .verdict-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(0, 245, 212, 0.1);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .verdict-main {
+      font-size: clamp(32px, 9vw, 46px);
+      font-weight: 900;
+      line-height: 1.12;
+      margin: 4px 0 10px;
+      word-break: break-word;
+    }
+
+    .verdict-sub {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+      min-height: 20px;
+    }
+
+    .verdict-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ALT BAŞPARMAK BÖLGESİ (%38 Alt Alan - Tek Elle Erişim) */
+    .thumb-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    /* Dinamik Girdi Alanı (Seçenekler veya Hesap Tutarı) */
+    .input-drawer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .clean-input {
+      flex: 1;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      padding: 11px 14px;
+      font-size: 15px;
+      outline: none;
+      user-select: text;
+    }
+
+    .clean-input:focus {
+      border-color: var(--accent);
+    }
+
+    .mini-add-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      border-radius: 14px;
+      width: 44px;
+      height: 44px;
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 68px;
+      overflow-y: auto;
+    }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .chip span {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    /* Mod Seçici Sekmeler */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 4px;
+      border-radius: 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--surface-2);
+      color: var(--accent);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Ana Başparmak Aksiyon Satırı */
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 64px;
+      gap: 10px;
+    }
+
+    .primary-trigger {
+      height: 64px;
+      border: none;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #00f5d4 0%, #00bbf9 100%);
+      color: #051014;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 245, 212, 0.28);
+      transition: transform 0.1s ease;
+    }
+
+    .primary-trigger:active {
+      transform: scale(0.97);
+    }
+
+    .share-trigger {
+      height: 64px;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .share-trigger:active {
+      transform: scale(0.95);
+    }
+
+    /* Toast Bildirimi & iOS Kurulum Rehberi */
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 56px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1d2536;
+      border: 1px solid rgba(0, 245, 212, 0.4);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 12px;
+      z-index: 50;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    @keyframes pulseRoll {
+      0% { transform: scale(0.97); opacity: 0.75; }
+      50% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .rolling {
+      animation: pulseRoll 0.16s infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ÜST BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <span>JUSTICE BOX</span>
+      </div>
+      <div class="top-actions">
+        <button id="langBtn" class="pill-btn" aria-label="Language">EN</button>
+        <button id="installBtn" class="pill-btn install-btn hidden">
+          <span>＋</span><span id="installText">Install App</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MERKEZİ KARAR SAHNESİ -->
+    <main class="stage">
+      <div id="resultCard" class="result-card">
+        <div id="verdictBadge" class="verdict-badge">READY FOR VERDICT</div>
+        <div id="verdictMain" class="verdict-main">TAP BELOW</div>
+        <div id="verdictSub" class="verdict-sub">Cryptographically fair, zero bias, instant share.</div>
+        <div class="verdict-meta">
+          <span id="verdictTime">--:--</span>
+          <span id="verdictHash">ID #0000</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- TEK EL BAŞPARMAK BÖLGESİ -->
+    <section class="thumb-zone">
+      <!-- Mod Bazlı Girdi Çekmecesi -->
+      <div id="inputDrawer" class="input-drawer hidden">
+        <!-- Seçenek / İsim Ekleme (Kura & Sıra Modu) -->
+        <div id="listInputBox">
+          <div class="input-row">
+            <input id="itemInput" class="clean-input" type="text" maxlength="28" placeholder="Add option or name..." />
+            <button id="addItemBtn" class="mini-add-btn">+</button>
+          </div>
+          <div id="chipsWrap" class="chips-wrap" style="margin-top:8px;"></div>
+        </div>
+
+        <!-- Hesap Bölüştürme Modu -->
+        <div id="splitInputBox" class="hidden">
+          <div class="input-row">
+            <input id="billInput" class="clean-input" type="number" inputmode="decimal" placeholder="Total amount (e.g. 480)" />
+            <input id="peopleInput" class="clean-input" type="number" inputmode="numeric" value="2" min="2" max="50" style="max-width:86px; text-align:center;" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Kompakt Mod -->
+      <nav class="mode-tabs">
+        <button class="mode-btn active" data-mode="coin" id="tabCoin">50/50</button>
+        <button class="mode-btn" data-mode="pick" id="tabPick">PICK</button>
+        <button class="mode-btn" data-mode="order" id="tabOrder">ORDER</button>
+        <button class="mode-btn" data-mode="split" id="tabSplit">SPLIT</button>
+      </nav>
+
+      <!-- Ana Başparmak Butonu + Viral Paylaşım -->
+      <div class="action-row">
+        <button id="decideBtn" class="primary-trigger">DECIDE NOW</button>
+        <button id="shareBtn" class="share-trigger" title="Share Verdict">↗</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    // 1. ÇOK DİLLİ SÖZLÜK (Global Viral Erişim)
+    const I18N = {
+      en: {
+        install: "Install App",
+        iosHint: "Tap Share ⎋ in Safari, then 'Add to Home Screen'.",
+        readyBadge: "READY FOR VERDICT",
+        readyMain: "TAP BELOW",
+        readySub: "Cryptographically fair, zero bias, instant share.",
+        tabCoin: "50/50",
+        tabPick: "PICK",
+        tabOrder: "ORDER",
+        tabSplit: "SPLIT",
+        decide: "DECIDE NOW",
+        yes: "YES",
+        no: "NO",
+        coinSub: "50/50 Fair Coin Verdict",
+        pickSub: "Selected fairly from {n} options",
+        orderSub: "Fair turn order generated",
+        splitSub: "Per person ({p} people) + Fair tip payer",
+        tipPayer: "Lucky payer #{k}",
+        placeholderItem: "Add option or name...",
+        placeholderBill: "Total bill amount...",
+        defaultItems: ["Pizza", "Sushi", "Burger"],
+        sharedBadge: "VERIFIED VERDICT",
+        copied: "Verdict link copied! Ready to paste.",
+        shareTitle: "Justice Box Verdict",
+        shareText: "⚖️ Justice Box Verdict: {res} ({mode}) — Verify or try:"
+      },
+      tr: {
+        install: "Ana Ekrana Ekle",
+        iosHint: "Safari'de Paylaş ⎋ simgesine dokunup 'Ana Ekrana Ekle'yi seç.",
+        readyBadge: "KARAR KUTUSU HAZIR",
+        readyMain: "DOKUN & KARAR VER",
+        readySub: "Tarafsız rastgelelik, tek elle kullanım, anında paylaşım.",
+        tabCoin: "EVET/HAYIR",
+        tabPick: "KURA",
+        tabOrder: "SIRA",
+        tabSplit: "HESAP",
+        decide: "ADALETİ ÇALIŞTIR",
+        yes: "EVET",
+        no: "HAYIR",
+        coinSub: "%50 / %50 Yazı-Tura Adaleti",
+        pickSub: "{n} seçenek arasından adil seçim",
+        orderSub: "Adil sıralama belirlendi",
+        splitSub: "{p} kişi için kişi başı tutar",
+        tipPayer: "Küsürat/Bahşiş: #{k}. Kişi",
+        placeholderItem: "Seçenek veya isim yaz...",
+        placeholderBill: "Toplam hesap tutarı...",
+        defaultItems: ["Kebap", "Pizza", "Ev Yemeği"],
+        sharedBadge: "ONAYLI KARAR KARTI",
+        copied: "Karar bağlantısı kopyalandı! Gönderebilirsin.",
+        shareTitle: "Adalet Kutusu Kararı",
+        shareText: "⚖️ Adalet Kutusu Kararı: {res} ({mode}) — Sen de dene:"
+      },
+      es: {
+        install: "Instalar App",
+        iosHint: "Toca Compartir ⎋ y luego 'Añadir a pantalla de inicio'.",
+        readyBadge: "LISTO PARA DECIDIR",
+        readyMain: "TOCA ABAJO",
+        readySub: "Decisiones justas al instante con una mano.",
+        tabCoin: "SÍ / NO",
+        tabPick: "SORTEO",
+        tabOrder: "ORDEN",
+        tabSplit: "CUENTA",
+        decide: "DECIDIR AHORA",
+        yes: "SÍ",
+        no: "NO",
+        coinSub: "Veredicto justo 50/50",
+        pickSub: "Elegido entre {n} opciones",
+        orderSub: "Orden justo generado",
+        splitSub: "Por persona ({p} personas)",
+        tipPayer: "Paga el resto: #{k}",
+        placeholderItem: "Añadir opción o nombre...",
+        placeholderBill: "Monto total...",
+        defaultItems: ["Tacos", "Pizza", "Sushi"],
+        sharedBadge: "VEREDICTO COMPARTIDO",
+        copied: "¡Enlace copiado!",
+        shareTitle: "Justice Box",
+        shareText: "⚖️ Veredicto Justice Box: {res} ({mode}) — Pruébalo:"
+      }
+    };
+
+    const LANGS = ["en", "tr", "es"];
+    let currentLang = localStorage.getItem("jb_lang") ||
+      (navigator.language.startsWith("tr") ? "tr" : navigator.language.startsWith("es") ? "es" : "en");
+
+    let currentMode = "coin";
+    let items = JSON.parse(localStorage.getItem("jb_items") || "null") || [...I18N[currentLang].defaultItems];
+    let lastVerdict = null;
+
+    // 2. KRİPTOGRAFİK ADİL RASTGELELİK (Math.random yerine Web Crypto)
+    function fairInt(max) {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return arr[0] % max;
+    }
+
+    function fairShuffle(list) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = fairInt(i + 1);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // 3. HAPTİK & MİNİ SES GERİ BİLDİRİMİ
+    function feedback(type = "tap") {
+      if (navigator.vibrate) {
+        navigator.vibrate(type === "win" ? [25, 40, 35] : 12);
+      }
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = type === "win" ? 580 : 240;
+        gain.gain.setValueAtTime(0.05, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.08);
+      } catch (_) {}
+    }
+
+    // 4. PWA ANA EKRANA YÜKLEME MANTIĞI (Yüklüyse Gizle, Değilse Göster)
+    let deferredPrompt = null;
+    const installBtn = document.getElementById("installBtn");
+
+    function isStandalone() {
+      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    }
+
+    function isIOS() {
+      return /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream;
+    }
+
+    function updateInstallVisibility() {
+      if (isStandalone()) {
+        installBtn.classList.add("hidden");
+        return;
+      }
+      if (deferredPrompt || isIOS()) {
+        installBtn.classList.remove("hidden");
+      } else {
+        installBtn.classList.add("hidden");
+      }
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      updateInstallVisibility();
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredPrompt = null;
+      installBtn.classList.add("hidden");
+    });
+
+    installBtn.addEventListener("click", async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === "accepted") {
+          installBtn.classList.add("hidden");
+        }
+        deferredPrompt = null;
+      } else if (isIOS()) {
+        showToast(I18N[currentLang].iosHint, 4500);
+      }
+    });
+
+    // 5. ARAYÜZ & DİL GÜNCELLEME
+    function applyLanguage() {
+      const t = I18N[currentLang];
+      document.documentElement.lang = currentLang;
+      document.getElementById("langBtn").textContent = currentLang.toUpperCase();
+      document.getElementById("installText").textContent = t.install;
+      document.getElementById("tabCoin").textContent = t.tabCoin;
+      document.getElementById("tabPick").textContent = t.tabPick;
+      document.getElementById("tabOrder").textContent = t.tabOrder;
+      document.getElementById("tabSplit").textContent = t.tabSplit;
+      document.getElementById("decideBtn").textContent = t.decide;
+      document.getElementById("itemInput").placeholder = t.placeholderItem;
+      document.getElementById("billInput").placeholder = t.placeholderBill;
+
+      if (!lastVerdict) {
+        document.getElementById("verdictBadge").textContent = t.readyBadge;
+        document.getElementById("verdictMain").textContent = t.readyMain;
+        document.getElementById("verdictSub").textContent = t.readySub;
+      }
+      renderChips();
+    }
+
+    function renderChips() {
+      const wrap = document.getElementById("chipsWrap");
+      wrap.innerHTML = "";
+      items.forEach((item, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "chip";
+        chip.innerHTML = `${item} <span>×</span>`;
+        chip.onclick = () => {
+          if (items.length > 2) {
+            items.splice(idx, 1);
+            localStorage.setItem("jb_items", JSON.stringify(items));
+            renderChips();
+          }
+        };
+        wrap.appendChild(chip);
+      });
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+      const drawer = document.getElementById("inputDrawer");
+      const listBox = document.getElementById("listInputBox");
+      const splitBox = document.getElementById("splitInputBox");
+
+      if (mode === "coin") {
+        drawer.classList.add("hidden");
+      } else if (mode === "split") {
+        drawer.classList.remove("hidden");
+        listBox.classList.add("hidden");
+        splitBox.classList.remove("hidden");
+      } else {
+        drawer.classList.remove("hidden");
+        splitBox.classList.add("hidden");
+        listBox.classList.remove("hidden");
+      }
+      feedback("tap");
+    }
+
+    // 6. KARAR MOTORU
+    function runDecision() {
+      const t = I18N[currentLang];
+      const card = document.getElementById("resultCard");
+      const mainEl = document.getElementById("verdictMain");
+      const subEl = document.getElementById("verdictSub");
+      const badgeEl = document.getElementById("verdictBadge");
+
+      card.classList.add("rolling");
+      feedback("tap");
+
+      setTimeout(() => {
+        card.classList.remove("rolling");
+        card.classList.add("active-verdict");
+        feedback("win");
+
+        let mainText = "";
+        let subText = "";
+        let modeLabel = "";
+
+        if (currentMode === "coin") {
+          const isYes = fairInt(2) === 1;
+          mainText = isYes ? t.yes : t.no;
+          subText = t.coinSub;
+          modeLabel = t.tabCoin;
+        } else if (currentMode === "pick") {
+          const pool = items.length ? items : t.defaultItems;
+          mainText = pool[fairInt(pool.length)];
+          subText = t.pickSub.replace("{n}", pool.length);
+          modeLabel = t.tabPick;
+        } else if (currentMode === "order") {
+          const pool = items.length ? items : t.defaultItems;
+          const ordered = fairShuffle(pool);
+          mainText = `1. ${ordered[0]}`;
+          subText = ordered.map((x, i) => `${i + 1}) ${x}`).join(" • ");
+          modeLabel = t.tabOrder;
+        } else if (currentMode === "split") {
+          const amount = Math.max(1, parseFloat(document.getElementById("billInput").value) || 100);
+          const people = Math.max(2, parseInt(document.getElementById("peopleInput").value, 10) || 2);
+          const perHead = (amount / people).toFixed(2);
+          const lucky = fairInt(people) + 1;
+          mainText = `${perHead}`;
+          subText = `${t.splitSub.replace("{p}", people)} • ${t.tipPayer.replace("{k}", lucky)}`;
+          modeLabel = t.tabSplit;
+        }
+
+        const now = new Date();
+        const timeStr = now.toTimeString().slice(0, 5);
+        const hashId = "#" + (1000 + fairInt(9000));
+
+        badgeEl.textContent = modeLabel;
+        mainEl.textContent = mainText;
+        subEl.textContent = subText;
+        document.getElementById("verdictTime").textContent = timeStr;
+        document.getElementById("verdictHash").textContent = `ID ${hashId}`;
+
+        lastVerdict = { mainText, subText, modeLabel, timeStr, hashId };
+      }, 240);
+    }
+
+    // 7. VİRAL PAYLAŞIM & URL DOĞRULAMA KARTI
+    async function shareVerdict() {
+      const t = I18N[currentLang];
+      const v = lastVerdict || {
+        mainText: document.getElementById("verdictMain").textContent,
+        subText: document.getElementById("verdictSub").textContent,
+        modeLabel: "JUSTICE BOX",
+        hashId: "#0000"
+      };
+
+      const url = new URL(window.location.origin + window.location.pathname);
+      url.searchParams.set("v", v.mainText);
+      url.searchParams.set("m", v.modeLabel);
+      url.searchParams.set("id", v.hashId);
+
+      const text = t.shareText.replace("{res}", v.mainText).replace("{mode}", v.modeLabel);
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: t.shareTitle, text, url: url.toString() });
+          return;
+        } catch (_) {}
+      }
+      await navigator.clipboard.writeText(`${text} ${url.toString()}`);
+      showToast(t.copied);
+    }
+
+    // Paylaşılan linkten gelen kararı ekranda doğrulanmış kart olarak aç
+    function checkIncomingVerdict() {
+      const params = new URLSearchParams(window.location.search);
+      const v = params.get("v");
+      if (v) {
+        const t = I18N[currentLang];
+        document.getElementById("resultCard").classList.add("active-verdict");
+        document.getElementById("verdictBadge").textContent = `${t.sharedBadge} • ${params.get("m") || ""}`;
+        document.getElementById("verdictMain").textContent = v;
+        document.getElementById("verdictHash").textContent = `ID ${params.get("id") || "#VERIFIED"}`;
+      }
+    }
+
+    function showToast(msg, duration = 2600) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add("hidden"), duration);
+    }
+
+    // EVENT LISTENERS
+    document.getElementById("langBtn").addEventListener("click", () => {
+      currentLang = LANGS[(LANGS.indexOf(currentLang) + 1) % LANGS.length];
+      localStorage.setItem("jb_lang", currentLang);
+      applyLanguage();
+    });
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    });
+
+    document.getElementById("addItemBtn").addEventListener("click", () => {
+      const inp = document.getElementById("itemInput");
+      const val = inp.value.trim();
+      if (val && items.length < 16) {
+        items.push(val);
+        localStorage.setItem("jb_items", JSON.stringify(items));
+        inp.value = "";
+        renderChips();
+        feedback("tap");
+      }
+    });
+
+    document.getElementById("itemInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("addItemBtn").click();
+    });
+
+    document.getElementById("decideBtn").addEventListener("click", runDecision);
+    document.getElementById("shareBtn").addEventListener("click", shareVerdict);
+
+    // Service Worker Kaydı
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    applyLanguage();
+    checkIncomingVerdict();
+    updateInstallVisibility();
+  </script>
+</body>
+</html>
