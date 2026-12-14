@@ -1,0 +1,19 @@
+{
+  "name": "JUSTICE BOX — Instant Fair Decisions",
+  "short_name": "Justice Box",
+  "description": "One-hand fair coin flip, group pick, turn order & bill split tool.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23090b10'/%3E%3Cpath d='M256 96L396 176V336L256 416L116 336V176L256 96Z' fill='none' stroke='%2300f5d4' stroke-width='28'/%3E%3Ccircle cx='256' cy='256' r='44' fill='%2300f5d4'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
